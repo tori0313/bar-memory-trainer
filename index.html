@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAR暗記トレーナー</title>
+<style>
+:root{--bg:#111827;--panel:#1f2937;--panel2:#263449;--text:#f9fafb;--muted:#aab5c5;--accent:#d6a85f;--ok:#49c47a;--ng:#ef6262}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#182233);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans JP",sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center}.brand{font-size:28px;font-weight:800}.sub{color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}button,select{border:0;border-radius:12px;padding:11px 14px;background:#334155;color:#fff;cursor:pointer;font-weight:700}button:hover{filter:brightness(1.12)}button.active{background:var(--accent);color:#17120a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.card{background:rgba(31,41,55,.9);border:1px solid #344154;border-radius:18px;padding:16px;box-shadow:0 8px 25px #0003}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{flex:1;min-width:130px;background:var(--panel);padding:14px;border-radius:14px}.num{font-size:25px;font-weight:800}.muted{color:var(--muted)}
+.quiz{max-width:760px;margin:18px auto}.imagebox{height:360px;background:#0c1320;border-radius:18px;display:flex;align-items:center;justify-content:center;overflow:hidden}.imagebox img{width:100%;height:100%;object-fit:contain}.loading{color:var(--muted)}
+.question{font-size:24px;font-weight:800;margin:18px 0}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choices button{text-align:left;background:#29364a}.choices button.correct{background:#14532d}.choices button.wrong{background:#7f1d1d}
+.result{padding:14px;border-radius:12px;margin-top:12px;font-weight:800}.ok{background:#123b27}.ng{background:#481b1b}
+.learn-img{height:180px;background:#0c1320;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px}.learn-img img{max-width:100%;max-height:100%;object-fit:contain}
+.tag{display:inline-block;padding:4px 8px;border-radius:99px;background:#3b4658;color:#ddd;font-size:12px}.hidden{display:none}
+.progress{height:8px;background:#374151;border-radius:9px;overflow:hidden;margin-top:8px}.bar{height:100%;background:var(--accent);width:0}
+footer{color:#8290a4;text-align:center;padding:30px 0;font-size:12px}
+@media(max-width:650px){.choices{grid-template-columns:1fr}.imagebox{height:280px}.brand{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><div class="brand">🍸 BAR暗記トレーナー</div><div class="sub">画像を見て「これ何だっけ？」を反復して覚える</div></div>
+  <button onclick="resetProgress()">進捗リセット</button></div>
+  <nav id="nav"></nav>
+  <section id="app"></section>
+  <footer>画像はWikipedia/Wikimedia系の公開ページから取得します。画像がない項目はイラスト風プレースホルダーになります。</footer>
+</div>
+<script>
+const ITEMS = [{"name": "シェーカー", "wiki": "Cocktail shaker", "category": "器具"}, {"name": "バースプーン", "wiki": "Bar spoon", "category": "器具"}, {"name": "メジャーカップ（ジガー）", "wiki": "Jigger", "category": "器具"}, {"name": "ストレーナー", "wiki": "Cocktail strainer", "category": "器具"}, {"name": "ミキシンググラス", "wiki": "Mixing glass", "category": "器具"}, {"name": "マドラー", "wiki": "Muddler", "category": "器具"}, {"name": "アイスピック", "wiki": "Ice pick", "category": "器具"}, {"name": "アイストング", "wiki": "Ice tongs", "category": "器具"}, {"name": "ペティナイフ", "wiki": "Paring knife", "category": "器具"}, {"name": "バースクープ", "wiki": "Bar spoon", "category": "器具"}, {"name": "ボトルオープナー", "wiki": "Bottle opener", "category": "器具"}, {"name": "ワインオープナー", "wiki": "Corkscrew", "category": "器具"}, {"name": "スクイーザー", "wiki": "Citrus squeezer", "category": "器具"}, {"name": "ピールナイフ", "wiki": "Zester", "category": "器具"}, {"name": "グラスハンガー", "wiki": "Glass rack", "category": "器具"}, {"name": "ジン", "wiki": "Gin", "category": "お酒"}, {"name": "ウォッカ", "wiki": "Vodka", "category": "お酒"}, {"name": "ラム", "wiki": "Rum", "category": "お酒"}, {"name": "テキーラ", "wiki": "Tequila", "category": "お酒"}, {"name": "ブランデー", "wiki": "Brandy", "category": "お酒"}, {"name": "ドライ・ベルモット", "wiki": "Vermouth", "category": "お酒"}, {"name": "スイート・ベルモット", "wiki": "Vermouth", "category": "お酒"}, {"name": "カンパリ", "wiki": "Campari", "category": "お酒"}, {"name": "アペロール", "wiki": "Aperol", "category": "お酒"}, {"name": "コアントロー", "wiki": "Cointreau", "category": "お酒"}, {"name": "ブルーキュラソー", "wiki": "Blue Curaçao", "category": "お酒"}, {"name": "カルーア", "wiki": "Kahlua", "category": "お酒"}, {"name": "アマレット", "wiki": "Amaretto", "category": "お酒"}, {"name": "グラン・マルニエ", "wiki": "Grand Marnier", "category": "お酒"}, {"name": "ピーチリキュール", "wiki": "Peach liqueur", "category": "お酒"}, {"name": "ミドリ", "wiki": "Melon liqueur", "category": "お酒"}, {"name": "ビール", "wiki": "Beer", "category": "お酒"}, {"name": "赤ワイン", "wiki": "Red wine", "category": "お酒"}, {"name": "白ワイン", "wiki": "White wine", "category": "お酒"}, {"name": "スパークリングワイン", "wiki": "Sparkling wine", "category": "お酒"}, {"name": "日本酒", "wiki": "Sake", "category": "お酒"}, {"name": "梅酒", "wiki": "Umeshu", "category": "お酒"}, {"name": "トニックウォーター", "wiki": "Tonic water", "category": "お酒"}, {"name": "ソーダ", "wiki": "Carbonated water", "category": "お酒"}, {"name": "ジンジャーエール", "wiki": "Ginger ale", "category": "お酒"}, {"name": "コーラ", "wiki": "Cola", "category": "お酒"}, {"name": "オレンジジュース", "wiki": "Orange juice", "category": "お酒"}, {"name": "グレープフルーツジュース", "wiki": "Grapefruit juice", "category": "お酒"}, {"name": "パイナップルジュース", "wiki": "Pineapple juice", "category": "お酒"}, {"name": "クランベリージュース", "wiki": "Cranberry juice", "category": "お酒"}, {"name": "山崎", "wiki": "Yamazaki", "category": "ウイスキー"}, {"name": "白州", "wiki": "Hakushu", "category": "ウイスキー"}, {"name": "響", "wiki": "Hibiki", "category": "ウイスキー"}, {"name": "ジョニーウォーカー ブラックラベル", "wiki": "Johnnie Walker", "category": "ウイスキー"}, {"name": "メーカーズマーク", "wiki": "Maker's Mark", "category": "ウイスキー"}, {"name": "ジャックダニエル", "wiki": "Jack Daniel's", "category": "ウイスキー"}, {"name": "ワイルドターキー", "wiki": "Wild Turkey", "category": "ウイスキー"}, {"name": "ラフロイグ", "wiki": "Laphroaig", "category": "ウイスキー"}, {"name": "マッカラン", "wiki": "Macallan", "category": "ウイスキー"}, {"name": "バランタイン", "wiki": "Ballantine's", "category": "ウイスキー"}, {"name": "ジントニック", "wiki": "Gin and tonic", "category": "カクテル"}, {"name": "モスコミュール", "wiki": "Moscow mule", "category": "カクテル"}, {"name": "ソルティドッグ", "wiki": "Salty dog", "category": "カクテル"}, {"name": "スクリュードライバー", "wiki": "Screwdriver", "category": "カクテル"}, {"name": "カシスオレンジ", "wiki": "Kir", "category": "カクテル"}, {"name": "カシスソーダ", "wiki": "Kir", "category": "カクテル"}, {"name": "カンパリオレンジ", "wiki": "Campari and orange juice", "category": "カクテル"}, {"name": "カンパリソーダ", "wiki": "Campari soda", "category": "カクテル"}, {"name": "ファジーネーブル", "wiki": "Fuzzy navel", "category": "カクテル"}, {"name": "カルーアミルク", "wiki": "White Russian", "category": "カクテル"}, {"name": "ハイボール", "wiki": "Highball", "category": "カクテル"}, {"name": "ウイスキーサワー", "wiki": "Whiskey sour", "category": "カクテル"}, {"name": "オールドファッションド", "wiki": "Old Fashioned", "category": "カクテル"}, {"name": "マンハッタン", "wiki": "Manhattan", "category": "カクテル"}, {"name": "マティーニ", "wiki": "Martini", "category": "カクテル"}, {"name": "ギムレット", "wiki": "Gimlet", "category": "カクテル"}, {"name": "ダイキリ", "wiki": "Daiquiri", "category": "カクテル"}, {"name": "モヒート", "wiki": "Mojito", "category": "カクテル"}, {"name": "マルガリータ", "wiki": "Margarita", "category": "カクテル"}, {"name": "ネグローニ", "wiki": "Negroni", "category": "カクテル"}, {"name": "レモン", "wiki": "Lemon", "category": "果実・素材"}, {"name": "ライム", "wiki": "Lime", "category": "果実・素材"}, {"name": "オレンジ", "wiki": "Orange", "category": "果実・素材"}, {"name": "グレープフルーツ", "wiki": "Grapefruit", "category": "果実・素材"}, {"name": "パイナップル", "wiki": "Pineapple", "category": "果実・素材"}, {"name": "さくらんぼ", "wiki": "Cherry", "category": "果実・素材"}, {"name": "ミント", "wiki": "Mint", "category": "果実・素材"}, {"name": "オリーブ", "wiki": "Olive", "category": "果実・素材"}];
+let progress = JSON.parse(localStorage.getItem("barTrainer")||"{}");
+let state={mode:"home",cat:"全部",quizType:"画像→名前",score:0,total:0,current:null,answered:false};
+
+const cats=["全部",...Object.keys(ITEMS.reduce((a,x)=>(a[x.category]=1,a),{}))];
+const all=()=>ITEMS;
+function save(){localStorage.setItem("barTrainer",JSON.stringify(progress))}
+function nav(){
+ const n=document.getElementById("nav");
+ n.innerHTML=`<button class="${state.mode==='home'?'active':''}" onclick="home()">ホーム</button>
+ <button class="${state.mode==='quiz'?'active':''}" onclick="quizMenu()">クイズ</button>
+ <button class="${state.mode==='learn'?'active':''}" onclick="learn()">一覧・暗記</button>`;
+}
+function imgUrl(q){return `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q.replaceAll(' ','_'))}`;}
+async function getImg(q){
+ try{let r=await fetch(imgUrl(q));let j=await r.json();return j.thumbnail?.source||j.originalimage?.source||null}catch(e){return null}
+}
+function setImg(el,q){
+ el.innerHTML='<span class="loading">画像を読み込み中…</span>';
+ getImg(q).then(u=>{el.innerHTML=u?`<img src="${u}" alt="">`:`<span class="loading">画像なし：${q}</span>`})
+}
+function filtered(cat){return cat==="全部"?all():ITEMS.filter(x=>x.category===cat)}
+function home(){
+ state.mode="home";nav();
+ const catsCount={};ITEMS.forEach(x=>catsCount[x.category]=(catsCount[x.category]||0)+1);
+ let mastered=Object.values(progress).filter(x=>x>=3).length;
+ document.getElementById("app").innerHTML=`
+ <div class="stats"><div class="stat"><div class="muted">登録項目</div><div class="num">${ITEMS.length}</div></div>
+ <div class="stat"><div class="muted">3回正解できた項目</div><div class="num">${mastered}</div></div>
+ <div class="stat"><div class="muted">正解数</div><div class="num">${Object.values(progress).reduce((a,b)=>a+b,0)}</div></div></div>
+ <div class="card" style="margin-top:14px"><h2>おすすめの進め方</h2>
+ <p>①「一覧・暗記」で実物画像と名前を確認 → ②「画像→名前」を解く → ③苦手なものをもう一度。</p>
+ <div class="grid">${Object.entries(catsCount).map(([k,v])=>`<div class="card"><span class="tag">${k}</span><h3>${v}項目</h3></div>`).join("")}</div></div>`;
+}
+function quizMenu(){
+ state.mode="quiz";nav();
+ document.getElementById("app").innerHTML=`<div class="card"><h2>クイズ設定</h2>
+ <label>カテゴリ　<select id="qcat">${cats.map(c=>`<option>${c}</option>`).join("")}</select></label>
+ <label style="margin-left:10px">形式　<select id="qtype"><option>画像→名前</option><option>名前→画像</option><option>4択・画像→名前</option><option>4択・名前→画像</option></select></label>
+ <button onclick="startQuiz()" style="margin-left:10px;background:var(--accent);color:#17120a">スタート</button></div>`;
+}
+function startQuiz(){
+ state.cat=document.getElementById("qcat").value;state.quizType=document.getElementById("qtype").value;state.score=0;state.total=0;state.answered=false;nextQ();
+}
+function nextQ(){
+ const pool=filtered(state.cat);state.current=pool[Math.floor(Math.random()*pool.length)];state.answered=false;state.total++;
+ const needChoices=state.quizType.includes("4択");
+ let choices=[state.current];
+ while(choices.length<4){let x=pool[Math.floor(Math.random()*pool.length)];if(!choices.some(c=>c.name===x.name))choices.push(x)}
+ choices.sort(()=>Math.random()-.5);
+ const type=state.quizType;
+ let body=`<div class="quiz"><div class="muted">第${state.total}問　正解 ${state.score}</div>`;
+ if(type==="画像→名前"||type==="4択・画像→名前"){
+   body+=`<div class="imagebox" id="qimg"></div><div class="question">この画像は何？</div>`;
+   if(needChoices) body+=`<div class="choices">${choices.map(c=>`<button onclick="answer('${escapeQ(c.name)}',this)">${c.name}</button>`).join("")}</div>`;
+   else body+=`<div class="choices">${choices.map(c=>`<button onclick="answer('${escapeQ(c.name)}',this)">${c.name}</button>`).join("")}</div>`;
+ }else{
+   body+=`<div class="question">「${state.current.name}」の画像はどれ？</div><div class="choices">${choices.map((c,i)=>`<button onclick="answer('${escapeQ(c.name)}',this)"><div class="learn-img" id="choice${i}"></div></button>`).join("")}</div>`;
+ }
+ body+=`<div id="res"></div><button id="next" class="hidden" onclick="nextQ()" style="margin-top:12px;background:var(--accent);color:#17120a">次の問題 →</button></div>`;
+ document.getElementById("app").innerHTML=body;
+ if(type==="画像→名前"||type==="4択・画像→名前")setImg(document.getElementById("qimg"),state.current.wiki);
+ else choices.forEach((c,i)=>setImg(document.getElementById("choice"+i),c.wiki));
+}
+function escapeQ(s){return s.replaceAll("'","\\\\'")}
+function answer(name,btn){
+ if(state.answered)return;state.answered=true;
+ const ok=name===state.current.name;if(ok){state.score++;progress[name]=(progress[name]||0)+1;save();btn.classList.add("correct")}
+ else{btn.classList.add("wrong");progress[state.current.name]=progress[state.current.name]||0;save()}
+ document.getElementById("res").className="result "+(ok?"ok":"ng");
+ document.getElementById("res").innerHTML=ok?`⭕ 正解！ ${state.current.name}`:`❌ 不正解。正解は「${state.current.name}」`;
+ document.getElementById("next").classList.remove("hidden");
+}
+function learn(){
+ state.mode="learn";nav();
+ document.getElementById("app").innerHTML=`<div class="card"><h2>一覧・暗記</h2>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${cats.map(c=>`<button onclick="renderLearn('${c}')">${c}</button>`).join("")}</div><div id="learnGrid" class="grid"></div></div>`;
+ renderLearn("全部");
+}
+function renderLearn(cat){
+ const pool=filtered(cat),g=document.getElementById("learnGrid");
+ g.innerHTML=pool.map((x,i)=>`<div class="card"><div class="learn-img" id="l${i}"></div><span class="tag">${x.category}</span><h3>${x.name}</h3><div class="muted">正解 ${progress[x.name]||0}回</div><div class="progress"><div class="bar" style="width:${Math.min((progress[x.name]||0)*20,100)}%"></div></div></div>`).join("");
+ pool.forEach((x,i)=>setImg(document.getElementById("l"+i),x.wiki));
+}
+function resetProgress(){if(confirm("進捗を全部消しますか？")){progress={};save();home()}}
+home();
+</script>
+</body></html>
